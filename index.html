@@ -329,6 +329,32 @@
     };
 
     let selectedLogFriendId = 'karthik';
+    const CACHE_KEY = 'squad_attendance_cache_v1';
+
+    function loadLocalCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.friends) && parsed.friends.length > 0) {
+          state.friends = parsed.friends;
+          state.history = Array.isArray(parsed.history) ? parsed.history : [];
+          if (!state.friends.some(f => f.id === selectedLogFriendId)) {
+            selectedLogFriendId = state.friends[0].id;
+          }
+        }
+      } catch (e) {
+        console.warn('Local cache load failed:', e);
+      }
+    }
+
+    function saveLocalCache() {
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Local cache save failed:', e);
+      }
+    }
 
     // Math Helpers
     function calcPct(attended, total) {
@@ -428,6 +454,7 @@
                 if (!state.friends.some(f => f.id === selectedLogFriendId)) {
                   selectedLogFriendId = state.friends[0].id;
                 }
+                saveLocalCache();
               }
             } else {
               saveState();
@@ -449,6 +476,7 @@
     }
 
     async function saveState() {
+      saveLocalCache();
       if (!currentUser) return;
       try {
         await setDoc(stateDocRef, {
@@ -1047,7 +1075,9 @@
     window.performReset = performReset;
     window.closeModal = closeModal;
 
-    // Initialize Cloud Sync
+    // Render instantly from local cache, then sync live with Firebase
+    loadLocalCache();
+    renderAll();
     initCloudSync();
   </script>
 </body>
