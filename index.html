@@ -153,12 +153,12 @@
 
     <!-- TAB 2: INDIVIDUAL LOG -->
     <section id="tab-log" class="tab-panel hidden space-y-5">
-      <div class="rounded-2xl border border-blue-500/30 bg-blue-500/10 p-4 text-sm text-blue-200">
+      <div class="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200">
         <div class="flex items-start gap-3">
-          <i class="fa-solid fa-circle-info mt-0.5 text-blue-400"></i>
+          <i class="fa-solid fa-circle-check mt-0.5 text-emerald-400"></i>
           <div>
-            <p class="font-semibold text-blue-100">Tracking Starts From Tomorrow</p>
-            <p class="mt-0.5 text-xs text-blue-200/80">Today's attendance is already included in the starting 112 classes. Log each friend individually starting from tomorrow's date so everyone can update at their own time.</p>
+            <p class="font-semibold text-emerald-100">Live Attendance Tracking Active</p>
+            <p class="mt-0.5 text-xs text-emerald-200/80">Log each friend's attendance individually for today (or pick any date). Everyone can update their own classes at their own time.</p>
           </div>
         </div>
       </div>
@@ -388,9 +388,8 @@
       return Math.max(0, bunks);
     }
 
-    function getTomorrowISO() {
+    function getTodayISO() {
       const d = new Date();
-      d.setDate(d.getDate() + 1);
       const offset = d.getTimezoneOffset();
       const local = new Date(d.getTime() - offset * 60000);
       return local.toISOString().split('T')[0];
@@ -543,12 +542,12 @@
     // Render Dashboard (KPIs + Cards + Desktop Table)
     function renderDashboard() {
       const sorted = [...state.friends].sort((a, b) => calcPct(b.attended, b.total) - calcPct(a.attended, a.total));
-      const tomorrow = getTomorrowISO();
+      const today = getTodayISO();
 
       const totalFriends = sorted.length;
       const avgPct = totalFriends ? sorted.reduce((acc, f) => acc + calcPct(f.attended, f.total), 0) / totalFriends : 0;
       const safeCount = sorted.filter(f => calcPct(f.attended, f.total) >= 75).length;
-      const totalLoggedTomorrow = sorted.filter(f => Boolean(getLogForFriendDate(f.id, tomorrow))).length;
+      const totalLoggedToday = sorted.filter(f => Boolean(getLogForFriendDate(f.id, today))).length;
 
       // KPIs
       document.getElementById('kpi-grid').innerHTML = `
@@ -565,8 +564,8 @@
           <p class="mt-1 truncate text-xl font-extrabold text-blue-400">${totalFriends ? escapeHtml(sorted[0].name) : '—'}</p>
         </div>
         <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-          <p class="text-xs font-medium text-slate-400">Tomorrow Logged</p>
-          <p class="mt-1 text-2xl font-extrabold text-amber-400">${totalLoggedTomorrow} <span class="text-sm font-medium text-slate-500">/ ${totalFriends}</span></p>
+          <p class="text-xs font-medium text-slate-400">Today Logged</p>
+          <p class="mt-1 text-2xl font-extrabold text-amber-400">${totalLoggedToday} <span class="text-sm font-medium text-slate-500">/ ${totalFriends}</span></p>
         </div>
       `;
 
@@ -577,7 +576,7 @@
         const meta = getStatusMeta(pct);
         const needed = classesNeededFor75(f.attended, f.total);
         const bunks = safeBunksAt75(f.attended, f.total);
-        const loggedTomorrow = getLogForFriendDate(f.id, tomorrow);
+        const loggedToday = getLogForFriendDate(f.id, today);
         const daysNeeded = Math.ceil(needed / CLASSES_PER_DAY);
 
         return `
@@ -588,9 +587,9 @@
                   <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-800 text-xs font-bold text-slate-300">#${idx + 1}</span>
                   <div>
                     <h3 class="text-base font-bold text-white">${escapeHtml(f.name)}</h3>
-                    <span class="inline-flex items-center gap-1 text-[11px] font-medium ${loggedTomorrow ? 'text-emerald-400' : 'text-slate-400'}">
-                      <span class="h-1.5 w-1.5 rounded-full ${loggedTomorrow ? 'bg-emerald-400' : 'bg-slate-500'}"></span>
-                      ${loggedTomorrow ? `Logged (${loggedTomorrow.attended}/${loggedTomorrow.total})` : 'Starts tomorrow'}
+                    <span class="inline-flex items-center gap-1 text-[11px] font-medium ${loggedToday ? 'text-emerald-400' : 'text-amber-400'}">
+                      <span class="h-1.5 w-1.5 rounded-full ${loggedToday ? 'bg-emerald-400' : 'bg-amber-400'}"></span>
+                      ${loggedToday ? `Logged today (${loggedToday.attended}/${loggedToday.total})` : 'Pending today'}
                     </span>
                   </div>
                 </div>
@@ -620,7 +619,7 @@
 
             <div class="mt-4 flex items-center gap-2 border-t border-slate-800/80 pt-3.5">
               <button onclick="quickLogFriend('${f.id}')" class="flex-1 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-500 active:scale-95">
-                <i class="fa-solid fa-calendar-plus mr-1.5"></i>${loggedTomorrow ? 'Update Tomorrow' : 'Log Tomorrow'}
+                <i class="fa-solid fa-calendar-plus mr-1.5"></i>${loggedToday ? 'Update Today' : 'Log Today'}
               </button>
               <button onclick="openEditFriendModal('${f.id}')" title="Edit" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs text-slate-300 transition hover:bg-slate-700 hover:text-white">
                 <i class="fa-solid fa-pen"></i>
@@ -640,15 +639,15 @@
         const meta = getStatusMeta(pct);
         const needed = classesNeededFor75(f.attended, f.total);
         const bunks = safeBunksAt75(f.attended, f.total);
-        const loggedTomorrow = getLogForFriendDate(f.id, tomorrow);
+        const loggedToday = getLogForFriendDate(f.id, today);
 
         return `
           <tr class="transition hover:bg-slate-800/40">
             <td class="px-5 py-3.5 font-bold text-slate-400">#${idx + 1}</td>
             <td class="px-5 py-3.5">
               <div class="font-semibold text-white">${escapeHtml(f.name)}</div>
-              <div class="text-[11px] ${loggedTomorrow ? 'text-emerald-400' : 'text-slate-500'}">
-                ${loggedTomorrow ? `Logged (${loggedTomorrow.attended}/${loggedTomorrow.total})` : 'Starts tomorrow'}
+              <div class="text-[11px] ${loggedToday ? 'text-emerald-400' : 'text-amber-400'}">
+                ${loggedToday ? `Logged today (${loggedToday.attended}/${loggedToday.total})` : 'Pending today'}
               </div>
             </td>
             <td class="px-5 py-3.5 text-right font-medium text-slate-200">${f.attended}</td>
@@ -661,7 +660,7 @@
             <td class="px-5 py-3.5 text-right">
               <div class="inline-flex items-center gap-1.5">
                 <button onclick="quickLogFriend('${f.id}')" class="rounded-lg bg-blue-600/20 px-2.5 py-1.5 text-xs font-semibold text-blue-300 hover:bg-blue-600 hover:text-white">
-                  ${loggedTomorrow ? 'Update' : 'Log Tomorrow'}
+                  ${loggedToday ? 'Update' : 'Log Today'}
                 </button>
                 <button onclick="openEditFriendModal('${f.id}')" class="rounded-lg bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700 hover:text-white">
                   <i class="fa-solid fa-pen"></i>
@@ -678,11 +677,11 @@
     const logAttendedInput = document.getElementById('log-attended');
     const logTotalInput = document.getElementById('log-total');
 
-    logDateInput.value = getTomorrowISO();
+    logDateInput.value = getTodayISO();
 
     function quickLogFriend(friendId) {
       selectedLogFriendId = friendId;
-      logDateInput.value = getTomorrowISO();
+      logDateInput.value = getTodayISO();
       switchTab('log');
     }
 
@@ -692,7 +691,7 @@
     }
 
     function renderLogTab() {
-      const dateStr = logDateInput.value || getTomorrowISO();
+      const dateStr = logDateInput.value || getTodayISO();
       const pillsEl = document.getElementById('log-friend-pills');
 
       pillsEl.innerHTML = state.friends.map(f => {
@@ -736,7 +735,7 @@
     function updateLogPreview() {
       const friend = state.friends.find(f => f.id === selectedLogFriendId);
       if (!friend) return;
-      const dateStr = logDateInput.value || getTomorrowISO();
+      const dateStr = logDateInput.value || getTodayISO();
       const existing = getLogForFriendDate(friend.id, dateStr);
 
       const newAttended = Math.max(0, parseInt(logAttendedInput.value, 10) || 0);
@@ -772,7 +771,7 @@
       const friend = state.friends.find(f => f.id === selectedLogFriendId);
       if (!friend) return;
 
-      const dateStr = logDateInput.value || getTomorrowISO();
+      const dateStr = logDateInput.value || getTodayISO();
       const attended = Math.max(0, parseInt(logAttendedInput.value, 10) || 0);
       const total = Math.max(attended, parseInt(logTotalInput.value, 10) || 0);
 
@@ -875,7 +874,7 @@
         listEl.innerHTML = `
           <div class="rounded-xl border border-dashed border-slate-800 py-10 text-center text-sm text-slate-500">
             <i class="fa-solid fa-clock-rotate-left mb-2 text-2xl text-slate-600"></i>
-            <p>No attendance logs yet. Tracking starts from tomorrow!</p>
+            <p>No attendance logs yet. Start logging today's classes!</p>
           </div>
         `;
         return;
@@ -919,7 +918,7 @@
     // WhatsApp Summary Copier
     function copyWhatsAppSummary() {
       const sorted = [...state.friends].sort((a, b) => calcPct(b.attended, b.total) - calcPct(a.attended, a.total));
-      const tomorrow = getTomorrowISO();
+      const today = getTodayISO();
       let text = `*Squad Attendance Status* 📊\n`;
       text += `_(7 classes/day • 75% Target)_\n\n`;
 
@@ -928,7 +927,7 @@
         const needed = classesNeededFor75(f.attended, f.total);
         const bunks = safeBunksAt75(f.attended, f.total);
         const status = pct >= 75 ? `✅ Safe (${bunks} bunks)` : `⚠️ Need ${needed} classes`;
-        const logFlag = getLogForFriendDate(f.id, tomorrow) ? '🟢' : '⏳';
+        const logFlag = getLogForFriendDate(f.id, today) ? '🟢' : '⏳';
         text += `${idx + 1}. *${f.name}* ${logFlag} — ${f.attended}/${f.total} (*${pct.toFixed(1)}%*) | ${status}\n`;
       });
 
